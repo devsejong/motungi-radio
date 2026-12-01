@@ -4,6 +4,7 @@
 
 - 제품 소스 `a9ad474b656dcb60059dc5a896df854fdd8cb90e`. KBS HappyFM·CoolFM의 공식 스트리밍 호스트를 반영했고, KBS 6개 채널의 연결과 오디오 조각 수신을 확인했다.
 - Windows x64 직접 설치는 Actions `46746203683` 성공. Authenticode 미서명이며, 설치 파일 SHA256과 업데이트 서명·변조 거절을 확인했다. 공개 릴리스에서 설치 파일·서명·체크섬 3개를 익명으로 내려받아 원본과 대조했다. Windows 실기기 청취는 미검증이다.
+- Linux x64는 Actions `46746208036`에서 Debian 패키지 설치와 가상 화면 실행 검사에 통과했다. Debian 패키지·AppImage의 SHA256과 AppImage 업데이트 서명·변조 거절을 확인했다. [공개 릴리스](https://github.com/devsejong/motungi-radio/releases/tag/v0.2.15)의 Windows·Linux 파일 7개를 익명으로 내려받아 원본과 대조했다. Linux 실기기 청취는 미검증이다.
 - Mac 두 CPU의 DMG 무결성, 앱 버전·아키텍처, Developer ID 서명과 hardened runtime을 확인했다. 공증 서비스가 개발자 계약 갱신을 요구해 Mac 공개와 자동 업데이트 피드 변경은 대기 중이다.
 
 ## 0.2.14 — 2026-11-01
