@@ -3,7 +3,7 @@
 import concurrent.futures, json, re, urllib.request, urllib.parse
 from pathlib import Path
 CATALOG=json.loads((Path(__file__).resolve().parents[1]/'resources/stations.json').read_text())
-HOSTS={'mbc':{'sminiplay.imbc.com','minisw.imbc.com','minimw.imbc.com','minicw.imbc.com'},'kbs':{'cfpwwwapi.kbs.co.kr',*[f'{s}.gscdn.kbs.co.kr' for s in ['1radio','2radio','3radio','1fm','2fm','hanminjokradio']]},'sbs':{'apis.sbs.co.kr','radiolive.sbs.co.kr'},'cpbc':{'apis.cpbc.co.kr','cdn-radio-seoul.cpbc.co.kr'},'ebs':{'www.ebs.co.kr','liveotu.ebs.co.kr'},'tbn':{'www.tbn.it.kr'},'wbs':{'wbsradio.kr'},'cbs':{'m-aac.cbs.co.kr'},'bbs':{'bbslive.clouducs.com'},'febc':{'mlive3.febc.net'}}
+HOSTS={'mbc':{'sminiplay.imbc.com','minisw.imbc.com','minimw.imbc.com','minicw.imbc.com'},'kbs':{'cfpwwwapi.kbs.co.kr',*[f'{s}.gscdn.kbs.co.kr' for s in ['1radio','2radio','2radio-ad','3radio','1fm','2fm','2fm-ad','hanminjokradio']]},'sbs':{'apis.sbs.co.kr','radiolive.sbs.co.kr'},'cpbc':{'apis.cpbc.co.kr','cdn-radio-seoul.cpbc.co.kr'},'ebs':{'www.ebs.co.kr','liveotu.ebs.co.kr'},'tbn':{'www.tbn.it.kr'},'wbs':{'wbsradio.kr'},'cbs':{'m-aac.cbs.co.kr'},'bbs':{'bbslive.clouducs.com'},'febc':{'mlive3.febc.net'}}
 def valid(url,p):
  u=urllib.parse.urlsplit(url)
  if u.scheme!='https' or u.hostname not in HOSTS[p] or u.username or u.password or u.port not in (None,443):raise ValueError('host-policy')

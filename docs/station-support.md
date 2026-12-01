@@ -17,6 +17,8 @@
 
 ## 네트워크·계약
 
+- 2026-12-02: KBS 공식 응답이 HappyFM(22)과 CoolFM(25)에 반환하는 `2radio-ad.gscdn.kbs.co.kr`, `2fm-ad.gscdn.kbs.co.kr`을 데스크톱과 연결 검사에 추가했다. 수정한 Rust resolver에서 KBS 6개 채널의 주소 조회와 HLS 검사가 성공했고, 별도 연결 검사에서 6개 모두 오디오 조각을 수신했다. 공개 웹은 두 채널 모두 재생 상태에 진입했다. 데스크톱 설치본의 청취 검증과 수정본 배포는 별도다.
+
 - `list_stations() -> Result<Catalog, AppError>`, `resolve_stream(&str) -> Result<ResolvedStream, AppError>`; Tauri 경계는 `ApiResult::from(...)`으로 `{ok:true,data}` 또는 `{ok:false,error}` 반환. TS 계약과 camelCase 필드 동일.
 - 방송사별 정확한 호스트 allowlist, HTTPS/443, 사용자정보 및 fragment 금지. API/HLS 리다이렉트도 같은 방송사 allowlist로 검증하며 최대3번. WBS는 리다이렉트 거부.
 - 각 HTTP 요청 전체10초 제한, 유한 API/HLS 응답256KiB 제한. WBS 라이브는 첫 chunk 후 종료. 사용자에게 원본 reqwest 오류·서명URL을 노출하지 않는다.

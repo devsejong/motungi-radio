@@ -95,9 +95,11 @@ fn hosts(provider: &str) -> &'static [&'static str] {
             "cfpwwwapi.kbs.co.kr",
             "1radio.gscdn.kbs.co.kr",
             "2radio.gscdn.kbs.co.kr",
+            "2radio-ad.gscdn.kbs.co.kr",
             "3radio.gscdn.kbs.co.kr",
             "1fm.gscdn.kbs.co.kr",
             "2fm.gscdn.kbs.co.kr",
+            "2fm-ad.gscdn.kbs.co.kr",
             "hanminjokradio.gscdn.kbs.co.kr",
         ],
         "sbs" => &["apis.sbs.co.kr", "radiolive.sbs.co.kr"],
@@ -449,6 +451,13 @@ mod tests {
             r#"{"channel_item":[{"service_url":"http://x/a.m3u8"}]}"#,
         ] {
             assert!(parse_kbs(s).is_err())
+        }
+    }
+    #[test]
+    fn kbs_accepts_current_happy_fm_and_cool_fm_hosts() {
+        for host in ["2radio-ad.gscdn.kbs.co.kr", "2fm-ad.gscdn.kbs.co.kr"] {
+            assert!(validate_url(&format!("https://{host}/live.m3u8"), "kbs").is_ok());
+            assert!(validate_url(&format!("https://{host}.example.org/live.m3u8"), "kbs").is_err());
         }
     }
 }
