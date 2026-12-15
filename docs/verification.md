@@ -418,3 +418,10 @@ SHA256 `11360a295f146811c181ec04a95bb703b210540f9e43d51f58ab71d1f01e0760`.
 - GitHub v0.2.11 파일 12개를 익명 다운로드 후 로컬 SHA256과 일치 확인했다. 공개 피드/페이지는 이 검증 후 전환한다.
 - Pages 39545364455 성공, 공개 홈페이지의 Store/직접 설치 링크와 새 미니 이미지 확인. 공개 피드 네 플랫폼 정보 일치. Tauri updater가 arm64 4,714,511 bytes를 다운로드·서명 검증하고 격리 앱을 0.2.11로 설치했다. 설치 후 codesign deep/strict와 stapler validate 통과. 실제 사용자 앱은 변경하지 않았다.
 - Microsoft Store 0.2.11.0 MSIX CI 39544822718 성공, 별도 시험 서명 복사본 Windows 설치·실행 CI 39545556978 성공. 제출 원본은 미서명, 기존 앱 식별자·x64·해시 확인. Partner Center 재로그인이 필요해 심사 제출 전이다.
+
+## 2026-12-15 · KBS 재점검 및 Windows Store 0.2.15.0
+
+- 데스크톱 공식 주소 검사 통과. 카탈로그 32개 모두 오디오 조각 또는 MP3 데이터를 수신했다. 공개 웹 직접 재생 대상 16개 모두 playing 진입. Windows 실기기 스피커 청취는 미검증.
+- Windows·Linux 직접 배포 0.2.15 파일 7개 재다운로드 및 SHA256 일치. EXE·AppImage 업데이트 서명 및 변조 거부 확인. Mac 공증 대기로 통합 피드는 0.2.14 유지.
+- 웹 fc831aa, Pages 49477596148 성공. 공개 다운로드 화면에서 HappyFM·CoolFM 바로 듣기와 정지 확인. 프런트 82개, Rust 58개 통과.
+- Store 소스 339fbb5a68c5df257c9bfe6cc9183cd86e2b8fd6, 빌드 49477157067, Windows 설치·실행 49478733328 성공. x64 MSIX SHA256 5ca7f2cfee9de089933236834ebd1706c0218b703eb30362f2d48c8adc67241d. 실행 파일의 두 KBS 호스트 및 패키지 식별자 확인. Partner Center Submission 6 검증 후 심사 접수, 승인 후 자동 게시. 공개 반영은 미확인.
