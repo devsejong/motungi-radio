@@ -311,6 +311,20 @@ for (const link of [listenLink, appLink, brand, downloadPage]) {
     showRoute();
   });
 }
+for (const button of downloadContent.querySelectorAll<HTMLButtonElement>("[data-listen]")) {
+  const station = playable.find((s) => s.id === button.dataset.listen);
+  if (!station) {
+    button.hidden = true;
+    continue;
+  }
+  button.onclick = () => {
+    listenLink.click();
+    play.focus();
+    if (player.state.stationId !== station.id || !["playing", "loading"].includes(player.state.status)) {
+      void player.select(station.id);
+    }
+  };
+}
 window.addEventListener("popstate", showRoute);
 if (location.hash === "#downloads")
   history.replaceState({}, "", base + "download/");

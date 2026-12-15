@@ -369,3 +369,26 @@ header .icon {
 .download-view .feature-slide {
   flex-shrink: 0;
 }
+.download-view .kbs-listen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.kbs-listen button {
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  min-height: 32px;
+  padding: 0 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 540px) {
+  .kbs-listen span { flex-basis: 100%; text-align: center; }
+}

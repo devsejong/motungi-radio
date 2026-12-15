@@ -57,6 +57,14 @@ it("mounts radio, keeps its DOM while switching routes, and exposes controllable
   expect(
     document.querySelector(".download-banner-copy strong")?.textContent,
   ).toContain("집중");
+  for (const [id, name] of [["kbs-22", "HappyFM"], ["kbs-25", "CoolFM"]]) {
+    nav[1].click();
+    const before = calls.start.mock.calls.length;
+    document.querySelector<HTMLButtonElement>(`[data-listen="${id}"]`)!.click();
+    expect(document.querySelector(".workspace")?.hasAttribute("hidden")).toBe(false);
+    await vi.waitFor(() => expect(calls.start).toHaveBeenCalledTimes(before + 1));
+    expect(document.querySelector(".choice:has(.playing-dot.playing) .copy strong")?.textContent).toBe("KBS " + name);
+  }
   window.dispatchEvent(new Event("pagehide"));
   vi.unstubAllGlobals();
 });
