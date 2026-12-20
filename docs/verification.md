@@ -1,5 +1,12 @@
 # 검증 기록과 직접 사용 시험
 
+## 0.2.17 — 2026-12-20
+
+- 제품 소스 `a6f8c50b1463b52c23bd4c3a44354e2e19011e44`. 0.2.16 변경을 포함한다.
+- Windows x64 직접 설치판 `50583109880`(Authenticode 미서명), Linux x64 `50583107747`(Debian 설치·가상 화면 실행 포함) 성공. [공개 시험판](https://github.com/devsejong/motungi-radio/releases/tag/v0.2.17) 파일 7개를 익명으로 내려받아 SHA256을 대조하고 EXE·AppImage 업데이트 서명과 변조 거절을 검증했다.
+- Microsoft Store `50583111899`의 MSIX 0.2.17.0은 식별자·SHA256·실행 파일 2개 아키텍처 확인 및 테스트 서명 복사본 설치·실행 `50583736725` 통과. Partner Center 제출 7 인증 접수, 승인 시 자동 게시. 실제 Windows·Linux 기기 청취는 미검증.
+- Apple 공증 서비스가 개발자 계약 갱신을 요구했다(403). Mac 설치판과 공통 업데이트 피드는 0.2.14 유지.
+
 ## 0.2.15 — 2026-12-02
 
 - 제품 소스 `a9ad474b656dcb60059dc5a896df854fdd8cb90e`. KBS HappyFM·CoolFM의 공식 스트리밍 호스트를 반영했고, KBS 6개 채널의 연결과 오디오 조각 수신을 확인했다.
