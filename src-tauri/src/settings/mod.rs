@@ -46,6 +46,10 @@ mod tests {
         s.appearance = "dark".into();
         s.player_mode = "mini".into();
         s.mini_player = true;
+        s.channel_volumes.insert("kbs-22".into(), 37.0);
+        let partial = restore(json!({"channelVolumes":{"kbs-21":12,"kbs-22":-5,"bogus":60,"kbs-23":"bad"}}));
+        assert_eq!(partial.channel_volumes.len(), 1);
+        assert_eq!(partial.channel_volumes["kbs-21"], 12.0);
         store.save(s.clone()).unwrap();
         assert_eq!(SettingsStore::new(p).load().unwrap(), s);
         let restored = restore(json!({"appearance":"broken", "playerMode":"bad"}));
@@ -120,6 +124,8 @@ pub struct Settings {
     pub channel_order: Vec<String>,
     #[serde(default)]
     pub disabled_channel_ids: Vec<String>,
+    #[serde(default)]
+    pub channel_volumes: std::collections::BTreeMap<String, f64>,
     pub volume: f64,
     pub last_station_id: Option<String>,
     pub tbn_station_id: Option<String>,
@@ -141,6 +147,7 @@ impl Default for Settings {
             mini_player: false,
             channel_order: vec![],
             disabled_channel_ids: vec![],
+            channel_volumes: Default::default(),
             volume: 100.0,
             last_station_id: None,
             tbn_station_id: None,
@@ -172,6 +179,17 @@ fn restore(v: Value) -> Settings {
         .filter(|n| n.is_finite() && (0.0..=100.0).contains(n))
     {
         s.volume = volume
+    }
+    if let Some(levels) = v["channelVolumes"].as_object() {
+        if let Ok(catalog) = crate::radio::list_stations() {
+            for station in catalog.stations {
+                if let Some(level) = levels.get(&station.id).and_then(Value::as_f64)
+                    .filter(|n| n.is_finite() && *n > 0.0 && *n <= 100.0)
+                {
+                    s.channel_volumes.insert(station.id, level);
+                }
+            }
+        }
     }
     if let Some(value) = v["appearance"]
         .as_str()

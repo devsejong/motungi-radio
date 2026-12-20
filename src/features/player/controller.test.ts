@@ -110,10 +110,17 @@ it("bounds automatic retries and cancels scheduled work on stop or station chang
   vi.useFakeTimers();
   try {
     const s = setup();
-    const player = new PlayerController({transport:s.transport,resolve:s.resolve,retryDelays:[100,200,300]});
-    const fail = () => s.events().error({code:"network",message:"offline",retryable:true});
+    const player = new PlayerController({
+      transport: s.transport,
+      resolve: s.resolve,
+      retryDelays: [100, 200, 300],
+    });
+    const fail = () =>
+      s
+        .events()
+        .error({ code: "network", message: "offline", retryable: true });
     await player.select("a");
-    for(const delay of [100,200,300]) {
+    for (const delay of [100, 200, 300]) {
       fail();
       expect(player.state.status).toBe("loading");
       await vi.advanceTimersByTimeAsync(delay);
@@ -130,5 +137,42 @@ it("bounds automatic retries and cancels scheduled work on stop or station chang
     player.stop();
     await vi.advanceTimersByTimeAsync(500);
     expect(s.resolve).toHaveBeenCalledTimes(6);
-  } finally { vi.useRealTimers(); }
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("sleep deadline survives channel switches and cancels pending retries even after sleep", async () => {
+  vi.useFakeTimers();
+  try {
+    const s = setup();
+    const player = new PlayerController({
+      transport: s.transport,
+      resolve: s.resolve,
+      retryDelays: [3000],
+    });
+    await player.select("a");
+    player.setSleepTimer(15);
+    await vi.advanceTimersByTimeAsync(899000);
+    await player.select("b");
+    s.events().error({ code: "network", message: "offline", retryable: true });
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(player.state.status).toBe("stopped");
+    expect(s.resolve).toHaveBeenCalledTimes(2);
+    await player.play();
+    player.setSleepTimer(30);
+    vi.setSystemTime(Date.now() + 1900000);
+    await player.resume();
+    expect(s.resolve).toHaveBeenCalledTimes(3);
+    expect(player.state.status).toBe("stopped");
+    await player.play();
+    player.setSleepTimer(15);
+    player.setSleepTimer(0);
+    s.events().playing();
+    await vi.advanceTimersByTimeAsync(900001);
+    expect(player.state.status).toBe("playing");
+    player.dispose();
+  } finally {
+    vi.useRealTimers();
+  }
 });

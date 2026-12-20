@@ -38,6 +38,30 @@ export class PlayerController {
     error: null,
   };
   private intent = false;
+  private sleepTimer?: ReturnType<typeof setTimeout>;
+  private deadline = 0;
+  get sleepDeadline() {
+    return this.deadline;
+  }
+  setSleepTimer(minutes: 0 | 15 | 30 | 60 | 90) {
+    clearTimeout(this.sleepTimer);
+    this.deadline = minutes ? Date.now() + minutes * 60000 : 0;
+    if (minutes)
+      this.sleepTimer = setTimeout(() => this.expireSleep(), minutes * 60000);
+    this.publish({});
+  }
+  private expireSleep() {
+    if (!this.deadline) return false;
+    const remaining = this.deadline - Date.now();
+    clearTimeout(this.sleepTimer);
+    if (remaining > 0) {
+      this.sleepTimer = setTimeout(() => this.expireSleep(), remaining);
+      return false;
+    }
+    this.deadline = 0;
+    this.stop();
+    return true;
+  }
   private retryTimer?: ReturnType<typeof setTimeout>;
   private pending?: AbortController;
   private listeners = new Set<(state: Playback) => void>();
@@ -103,20 +127,29 @@ export class PlayerController {
   }
   /** Called by native resume/power event; visibility changes must NOT call stop. */
   async resume() {
+    if (this.expireSleep()) return;
     if (this.intent && this.current.stationId)
       await this.connect(this.current.stationId);
   }
   dispose() {
+    clearTimeout(this.sleepTimer);
+    this.deadline = 0;
     this.stop();
     this.listeners.clear();
   }
   private async connect(stationId: string, attempt = 0) {
+    if (this.expireSleep()) return;
     this.invalidate();
     this.intent = true;
     const requestId = this.current.requestId;
     const abort = new AbortController();
     this.pending = abort;
-    this.publish({ stationId, status: "loading", error: null, retryAttempt: attempt });
+    this.publish({
+      stationId,
+      status: "loading",
+      error: null,
+      retryAttempt: attempt,
+    });
     let playingSince: number | undefined;
     const active = () =>
       !abort.signal.aborted &&
@@ -126,9 +159,16 @@ export class PlayerController {
       if (!active()) return;
       abort.abort();
       this.dependencies.transport.stop();
-      const used = playingSince !== undefined && Date.now() - playingSince >= 30000 ? 0 : attempt;
+      const used =
+        playingSince !== undefined && Date.now() - playingSince >= 30000
+          ? 0
+          : attempt;
       const delay = this.dependencies.retryDelays?.[used];
-      if (delay !== undefined && e.retryable && ["timeout", "network", "unavailable"].includes(e.code)) {
+      if (
+        delay !== undefined &&
+        e.retryable &&
+        ["timeout", "network", "unavailable"].includes(e.code)
+      ) {
         this.retryTimer = setTimeout(() => {
           if (this.intent && this.current.requestId === requestId)
             void this.connect(stationId, used + 1);
@@ -145,6 +185,7 @@ export class PlayerController {
         error(result.error);
         return;
       }
+      if (this.expireSleep()) return;
       if (result.data.stationId !== stationId) {
         error({
           code: "invalid_response",
@@ -155,7 +196,7 @@ export class PlayerController {
       }
       this.dependencies.transport.start(result.data, {
         playing: () => {
-          if (!active()) return;
+          if (!active() || this.expireSleep()) return;
           playingSince ??= Date.now();
           this.publish({ status: "playing", error: null, retryAttempt: 0 });
         },

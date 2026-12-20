@@ -713,3 +713,73 @@ it("remembers mini mode independently and exposes quick volume without autoplay"
   expect(saved.playerMode).toBe("full");
   expect(mock.resolve).not.toHaveBeenCalled();
 });
+
+it("keeps per-station levels through rapid selection and respects global mute", async () => {
+  saved.channelVolumes = {"sbs-powerpc": 47};
+  dispose = await mountApp(root);
+  await tick();
+  click("음량 조절");
+  const slider = root.querySelector<HTMLInputElement>("#app-volume")!;
+  slider.value = "21";
+  slider.dispatchEvent(new Event("input"));
+  click("SBS 파워FM 재생");
+  expect(mock.volume).toHaveBeenLastCalledWith(47);
+  click("MBC FM4U 재생");
+  expect(mock.volume).toHaveBeenLastCalledWith(21);
+  await tick();
+  expect(saved.channelVolumes).toEqual({"mbc-mfm":21,"sbs-powerpc":47});
+  click("음소거");
+  click("SBS 파워FM 재생");
+  await tick();
+  expect(mock.volume).toHaveBeenLastCalledWith(0);
+  click("음소거 해제");
+  expect(mock.volume).toHaveBeenLastCalledWith(47);
+});
+it("supports timer presets in mini mode and clears the timer", async () => {
+  dispose = await mountApp(root);
+  await tick();
+  click("미니모드로 전환");
+  click("취침 타이머");
+  click("30분 후 정지");
+  expect(root.querySelector(".sleep-clock")?.textContent).toBe("30분");
+  click("취침 타이머 · 30분 남음");
+  click("타이머 해제");
+  expect(root.querySelector(".sleep-clock")?.textContent).toBe("");
+  expect(mock.resolve).not.toHaveBeenCalled();
+});
+it("routes OS media actions through the same player and channel exclusions", async () => {
+  const handlers = new Map<string, (()=>void)|null>();
+  const session = {setActionHandler: (name:string, fn:(()=>void)|null) => handlers.set(name,fn)};
+  Object.defineProperty(navigator,"mediaSession",{configurable:true,value:session});
+  try {
+    saved.disabledChannelIds = ["sbs-powerpc"];
+    dispose = await mountApp(root);
+    await tick();
+    expect(mock.resolve).not.toHaveBeenCalled();
+    handlers.get("play")!();
+    await tick();
+    handlers.get("nexttrack")!();
+    await tick();
+    expect(mock.resolve.mock.calls.at(-1)?.[0]).toBe("tbn-gyeongin");
+    handlers.get("pause")!();
+    expect(root.querySelector(".play-button")?.getAttribute("aria-pressed")).toBe("false");
+    dispose();
+    dispose=undefined;
+    expect(handlers.get("play")).toBeNull();
+  } finally {Reflect.deleteProperty(navigator,"mediaSession");}
+});
+it("supports focused media keys without Media Session and ignores repeats", async () => {
+  dispose = await mountApp(root);
+  await tick();
+  const press = (repeat = false) => window.dispatchEvent(new KeyboardEvent("keydown", {key:"MediaPlayPause", repeat}));
+  press();
+  await tick();
+  press(true);
+  expect(root.querySelector(".play-button")?.getAttribute("aria-pressed")).toBe("true");
+  press();
+  expect(root.querySelector(".play-button")?.getAttribute("aria-pressed")).toBe("false");
+  dispose();
+  dispose=undefined;
+  press();
+  expect(mock.resolve).toHaveBeenCalledOnce();
+});

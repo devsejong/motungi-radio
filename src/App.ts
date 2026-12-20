@@ -15,6 +15,7 @@ import type {
   Schedule,
   Station,
 } from "./shared/contracts";
+import { bindMediaKeys } from "./features/player/mediaKeys";
 import { PlayerController } from "./features/player/controller";
 import { HtmlAudioTransport } from "./features/player/transport";
 import { resolveStream } from "./features/player/invoke";
@@ -127,12 +128,23 @@ export async function mountApp(root: HTMLElement) {
     render();
   });
   const autostart = new AutostartController(undefined, () => render());
+  const levels = new Map<string, number>();
+  let currentVolume = 100;
   const player = new PlayerController({
     transport: new HtmlAudioTransport(),
     resolve: resolveStream,
     retryDelays: [1500, 3000, 6000],
     persist: (patch) => {
-      void settings.update((s) => ({ ...s, ...patch }));
+      const id = patch.lastStationId ?? player.state.stationId;
+      const level = patch.volume;
+      if (level !== undefined) {
+        currentVolume = level;
+        if (id && level > 0) levels.set(id, level);
+      }
+      void settings.update((s) => ({
+        ...s, ...patch,
+        ...(id && level ? { channelVolumes: { ...s.channelVolumes, [id]: level } } : {}),
+      }));
     },
   });
   const lifecycle = bindPlaybackLifecycle(player);
@@ -278,7 +290,8 @@ export async function mountApp(root: HTMLElement) {
     () => {
       const v = Number(volume.value);
       if (v > 0) lastVolume = v;
-      volume.value = String(v > 0 ? 0 : lastVolume || 100);
+      const remembered = levels.get(player.state.stationId ?? "") ?? lastVolume;
+      volume.value = String(v > 0 ? 0 : remembered || 100);
       volume.dispatchEvent(new Event("input"));
     },
     "mute",
@@ -289,6 +302,8 @@ export async function mountApp(root: HTMLElement) {
   volumeControls.append(node("span", "◖))", "speaker"), volume, mute);
   volumeBox.append(volumeHeading, volumeControls);
   const quickVolume = button("", "음량 조절", () => {
+    timerBox.hidden = true;
+    timerButton.setAttribute("aria-expanded", "false");
     volumeBox.hidden = !volumeBox.hidden;
     quickVolume.setAttribute("aria-expanded", String(!volumeBox.hidden));
     resize();
@@ -296,22 +311,69 @@ export async function mountApp(root: HTMLElement) {
   quickVolume.className = "quick-control";
   quickVolume.title = "음량 조절";
   quickVolume.append(glyph("M3 9h4l5-4v14l-5-4H3z M16 9a5 5 0 0 1 0 6 M19 6a9 9 0 0 1 0 12"));
-  const closeVolume = () => {
+  const timerBox = node("div", undefined, "sleep-options");
+  timerBox.hidden = true;
+  const timerLabel = node("span");
+  const timerButton = button("", "취침 타이머", () => {
+    volumeBox.hidden = true;
+    quickVolume.setAttribute("aria-expanded", "false");
+    timerBox.hidden = !timerBox.hidden;
+    timerButton.setAttribute("aria-expanded", String(!timerBox.hidden));
+    resize();
+  }, "sleep-timer");
+  timerButton.className = "quick-control sleep-clock";
+  timerButton.setAttribute("aria-expanded", "false");
+  timerButton.append(glyph("M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18 M12 7v5l3 2"), timerLabel);
+  const timerStatus = node("span", undefined, "timer-status");
+  timerBox.append(timerStatus);
+  for (const minutes of [15,30,60,90,0] as const) {
+    const option = button(minutes ? minutes+"분" : "해제", minutes ? minutes+"분 후 정지" : "타이머 해제", () => {
+      timerBox.hidden = true;
+      timerButton.setAttribute("aria-expanded", "false");
+      player.setSleepTimer(minutes);
+      timerButton.focus();
+    });
+    timerBox.append(option);
+  }
+  hero.prepend(timerBox);
+  let clockTick: ReturnType<typeof setTimeout> | undefined;
+  function updateClock() {
+    clearTimeout(clockTick);
+    const deadline = player.sleepDeadline;
+    const minutes = Math.max(1, Math.ceil((deadline-Date.now())/60000));
+    if (deadline) {
+      const nextMinute = deadline - Date.now() - (minutes - 1) * 60000;
+      clockTick = setTimeout(updateClock, Math.max(100, nextMinute + 10));
+    }
+    timerLabel.textContent = deadline ? minutes+"분" : "";
+    timerButton.title = deadline ? `취침 타이머 · ${minutes}분 남음` : "취침 타이머";
+    timerButton.setAttribute("aria-label",timerButton.title);
+    timerStatus.textContent = deadline ? new Date(deadline).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+"에 재생 정지" : "얼마 후에 멈출까요?";
+  }
+
+  const closeQuick = () => {
+    if (!timerBox.hidden) {
+      timerBox.hidden = true;
+      timerButton.setAttribute("aria-expanded", "false");
+      resize();
+    }
     if (volumeBox.parentElement !== hero || volumeBox.hidden) return;
     volumeBox.hidden = true;
     quickVolume.setAttribute("aria-expanded", "false");
     resize();
   };
   const dismiss = (e: Event) => {
-    if (e.target instanceof Node && !quickVolume.contains(e.target) && !volumeBox.contains(e.target)) closeVolume();
+    if (e.target instanceof Node && !quickVolume.contains(e.target) && !volumeBox.contains(e.target)
+      && !timerButton.contains(e.target) && !timerBox.contains(e.target)) closeQuick();
   };
   const escape = (e: KeyboardEvent) => {
-    if (e.key === "Escape" && volumeBox.parentElement === hero && !volumeBox.hidden) {
-      closeVolume();
-      quickVolume.focus();
+    if (e.key === "Escape" && (!timerBox.hidden || (volumeBox.parentElement === hero && !volumeBox.hidden))) {
+      const target = timerBox.hidden ? quickVolume : timerButton;
+      closeQuick();
+      target.focus();
     }
   };
-  document.addEventListener("pointerdown", dismiss);
+  document.addEventListener("click", dismiss, true);
   document.addEventListener("keydown", escape);
   const updateNotice = button(
     "새 버전 설치 준비 완료 · 설정에서 업데이트",
@@ -516,7 +578,11 @@ export async function mountApp(root: HTMLElement) {
         );
       };
       img.onerror = () => {
-        if (target.dataset.art === key) fallback();
+        if (target.dataset.art === key) {
+          const meter = target.querySelector(".on-air-bars");
+          fallback();
+          if (meter) target.append(meter);
+        }
       };
       target.append(img);
     } else fallback();
@@ -648,7 +714,7 @@ export async function mountApp(root: HTMLElement) {
               : "M3 8h5V3M21 8h-5V3M8 21v-5H3M16 21v-5h5",
           ),
         );
-        header.append(quickVolume, mode);
+        header.append(timerButton, quickVolume, mode);
       }
       header.append(
         (() => {
@@ -741,7 +807,11 @@ export async function mountApp(root: HTMLElement) {
     const state = player.state,
       current = stations.find((s) => s.id === state.stationId),
       p = state.stationId ? program(state.stationId) : null;
-    if (ready) syncTray(current, p);
+    updateClock();
+    if (ready) {
+      syncTray(current, p);
+      mediaKeys.update(current?.name ?? "", p?.title ?? "", state.status === "playing");
+    }
     artwork(cover, current, p ?? undefined);
     titleFlow.update(
       p?.status === "available"
@@ -803,7 +873,7 @@ export async function mountApp(root: HTMLElement) {
     connection.hidden = state.status !== "loading";
     connection.textContent = state.retryAttempt ? `다시 연결 중 · ${state.retryAttempt}/3` : "방송 연결 중…";
     retry.hidden = !state.error?.retryable;
-    shell.classList.toggle("is-playing", state.status === "playing");
+
     const now = Date.now();
     const nextSlot = (
       schedules.get(state.stationId ?? "")?.entries ?? []
@@ -821,7 +891,7 @@ export async function mountApp(root: HTMLElement) {
     next.disabled = !current;
     next.title = next.textContent;
     if (document.activeElement !== volume)
-      volume.value = String(settings.settings.volume);
+      volume.value = String(currentVolume);
     volumeValue.textContent = `${volume.value}%`;
     mute.textContent = Number(volume.value) === 0 ? "음소거 해제" : "음소거";
     mute.setAttribute("aria-label", mute.textContent);
@@ -1326,7 +1396,24 @@ export async function mountApp(root: HTMLElement) {
         if (trayKey === key) trayKey = "";
       });
   }
+  const mediaKeys = bindMediaKeys({
+    play: () => {
+      if (ready && settings.settings.onboardingCompleted && !control.disabled &&
+          !["loading","playing"].includes(player.state.status)) void player.play();
+    },
+    toggle: () => { if (ready && settings.settings.onboardingCompleted) control.click(); },
+    pause: () => player.stop(),
+    stop: () => player.stop(),
+    previoustrack: () => { if (ready && settings.settings.onboardingCompleted) previousChannel.click(); },
+    nexttrack: () => { if (ready && settings.settings.onboardingCompleted) nextChannel.click(); },
+  });
   player.subscribe(() => {
+    const station = player.state.stationId;
+    if (ready && station && station !== selectedId) {
+      if (currentVolume > 0) currentVolume = levels.get(station) ?? currentVolume;
+      player.setVolume(currentVolume, false);
+      volume.value = String(currentVolume);
+    }
     analytics.playback(player.state);
     render();
     const id = player.state.stationId;
@@ -1357,7 +1444,11 @@ export async function mountApp(root: HTMLElement) {
   miniPlayer = settings.settings.miniPlayer === true;
   channelsVisible = settings.settings.playerMode !== "mini";
   lastVolume = settings.settings.volume || 100;
-  player.restore(settings.settings.lastStationId, settings.settings.volume);
+  for (const [id, level] of Object.entries(settings.settings.channelVolumes ?? {}))
+    levels.set(id, level);
+  currentVolume = settings.settings.volume === 0 ? 0 :
+    levels.get(settings.settings.lastStationId ?? "") ?? settings.settings.volume;
+  player.restore(settings.settings.lastStationId, currentVolume);
   try {
     const r = await invoke<Result<Catalog>>("list_stations");
     if (r.ok)
@@ -1416,9 +1507,11 @@ export async function mountApp(root: HTMLElement) {
   document.addEventListener("visibilitychange", refresh);
   window.addEventListener("focus", refresh);
   return () => {
-    document.removeEventListener("pointerdown", dismiss);
+    document.removeEventListener("click", dismiss, true);
     document.removeEventListener("keydown", escape);
     disposed = true;
+    clearTimeout(clockTick);
+    mediaKeys.dispose();
     analytics.dispose();
     updater.dispose();
     clearInterval(timer);

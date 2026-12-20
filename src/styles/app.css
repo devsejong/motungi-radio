@@ -1058,3 +1058,18 @@ header .quick-control {
 .on-air-bars i:last-child { animation-delay: -.2s; }
 @keyframes meter { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) { .on-air-bars i { animation: none; } .on-air-bars i:nth-child(odd) { height: 6px; } }
+header .sleep-clock { width: auto; min-width: 28px; display: inline-flex; justify-content: center; align-items: center; }
+.sleep-clock span:not(:empty) { margin-left: 3px; font-size: 11px; font-weight: 650; font-variant-numeric: tabular-nums; }
+header .sleep-clock:has(span:not(:empty)) { color: var(--accent); background: var(--selected); }
+.sleep-options { display: flex; align-items: center; gap: 5px; padding: 0 0 10px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
+.timer-status { flex-basis: 100%; color: var(--muted); font-size: 12px; margin: 2px 0; }
+.sleep-options button { flex: 1; white-space: nowrap; font-size: 12px; padding: 6px 3px; background: var(--selected); color: var(--accent); }
+.sleep-options button:last-child { color: var(--muted); background: transparent; }
+.mini-player header.draggable:has(.sleep-clock span:not(:empty)) .brand-heading span { display:none; }
+.shell:not(.mini-player) header.draggable:has(.sleep-clock span:not(:empty)) {
+  gap: 2px;
+}
+.shell:not(.mini-player) header.draggable:has(.sleep-clock span:not(:empty)) .brand-heading {
+  gap: 4px;
+  font-size: 13px;
+}

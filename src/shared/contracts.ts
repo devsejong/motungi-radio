@@ -70,6 +70,7 @@ export interface Settings {
   playerMode?: "full" | "mini";
   channelOrder: string[];
   disabledChannelIds: string[];
+  channelVolumes?: Record<string, number>;
   volume: number;
   lastStationId: string | null;
   tbnStationId: string | null;
