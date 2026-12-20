@@ -5,7 +5,8 @@
 - 제품 소스 `a6f8c50b1463b52c23bd4c3a44354e2e19011e44`. 0.2.16 변경을 포함한다.
 - Windows x64 직접 설치판 `50583109880`(Authenticode 미서명), Linux x64 `50583107747`(Debian 설치·가상 화면 실행 포함) 성공. [공개 시험판](https://github.com/devsejong/motungi-radio/releases/tag/v0.2.17) 파일 7개를 익명으로 내려받아 SHA256을 대조하고 EXE·AppImage 업데이트 서명과 변조 거절을 검증했다.
 - Microsoft Store `50583111899`의 MSIX 0.2.17.0은 식별자·SHA256·실행 파일 2개 아키텍처 확인 및 테스트 서명 복사본 설치·실행 `50583736725` 통과. Partner Center 제출 7 인증 접수, 승인 시 자동 게시. 실제 Windows·Linux 기기 청취는 미검증.
-- Apple 공증 서비스가 개발자 계약 갱신을 요구했다(403). Mac 설치판과 공통 업데이트 피드는 0.2.14 유지.
+- Mac 빌드 소스 `b459d63ee02032b7c020f4a9c35de586f9b720e0`. Apple Silicon·Intel DMG 무결성과 SHA256, Developer ID 서명, 읽기 전용 마운트한 앱의 버전·식별자·CPU·서명·hardened runtime을 확인했다. Apple 계약 갱신 후 두 제출 모두 Accepted(arm64 `eb696ae0-8aa0-4fda-981f-05c02ff669cd`, x64 `58ea2093-0455-4111-bb6b-c16c87cd617e`). DMG 및 업데이트용 앱의 공증 확인표와 Gatekeeper 평가를 확인했다.
+- Mac 파일 7개를 추가하고 4개 플랫폼의 업데이트 서명과 변조 거절을 검증했다. 기존 설치본에서의 실제 업데이트 설치와 재실행은 미검증이다.
 
 ## 0.2.15 — 2026-12-02
 
