@@ -1,3 +1,4 @@
+import { sleepOptions } from "./features/player/sleepOptions";
 import { Analytics } from "./features/analytics/controller";
 import {
   isAppStore,
@@ -299,69 +300,70 @@ export async function mountApp(root: HTMLElement) {
   const volumeHeading = node("div", undefined, "setting-heading"),
     volumeControls = node("div", undefined, "volume-controls");
   volumeHeading.append(volumeLabel, volumeValue);
-  volumeControls.append(node("span", "◖))", "speaker"), volume, mute);
+  const speakerPath = "M3 9h4l5-4v14l-5-4H3z M16 9a5 5 0 0 1 0 6 M19 6a9 9 0 0 1 0 12";
+  const muteIcon = glyph(speakerPath);
+  const muteText = node("span");
+  mute.replaceChildren(muteIcon, muteText);
+  volumeControls.append(mute, volume);
   volumeBox.append(volumeHeading, volumeControls);
   const quickVolume = button("", "음량 조절", () => {
-    timerBox.hidden = true;
-    timerButton.setAttribute("aria-expanded", "false");
-    volumeBox.hidden = !volumeBox.hidden;
-    quickVolume.setAttribute("aria-expanded", String(!volumeBox.hidden));
-    resize();
+    const open = volumeBox.hidden;
+    closeQuick();
+    if (open) {
+      volumeBox.hidden = false;
+      quickVolume.setAttribute("aria-expanded", "true");
+      volume.focus({preventScroll:true});
+    }
   }, "quick-volume");
   quickVolume.className = "quick-control";
   quickVolume.title = "음량 조절";
-  quickVolume.append(glyph("M3 9h4l5-4v14l-5-4H3z M16 9a5 5 0 0 1 0 6 M19 6a9 9 0 0 1 0 12"));
-  const timerBox = node("div", undefined, "sleep-options");
-  timerBox.hidden = true;
+  quickVolume.append(glyph(speakerPath));
+  const sleepPanel = sleepOptions(deadline => {
+    closeQuick();
+    player.setSleepDeadline(deadline);
+    timerButton.focus();
+  });
+  const timerBox = sleepPanel.box;
   const timerLabel = node("span");
   const timerButton = button("", "취침 타이머", () => {
-    volumeBox.hidden = true;
-    quickVolume.setAttribute("aria-expanded", "false");
-    timerBox.hidden = !timerBox.hidden;
-    timerButton.setAttribute("aria-expanded", String(!timerBox.hidden));
-    resize();
+    const open = timerBox.hidden;
+    closeQuick();
+    if (open) {
+      timerBox.hidden = false;
+      timerButton.setAttribute("aria-expanded", "true");
+      sleepPanel.open(player.sleepDeadline);
+      updateClock();
+    }
   }, "sleep-timer");
   timerButton.className = "quick-control sleep-clock";
   timerButton.setAttribute("aria-expanded", "false");
   timerButton.append(glyph("M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18 M12 7v5l3 2"), timerLabel);
-  const timerStatus = node("span", undefined, "timer-status");
-  timerBox.append(timerStatus);
-  for (const minutes of [15,30,60,90,0] as const) {
-    const option = button(minutes ? minutes+"분" : "해제", minutes ? minutes+"분 후 정지" : "타이머 해제", () => {
-      timerBox.hidden = true;
-      timerButton.setAttribute("aria-expanded", "false");
-      player.setSleepTimer(minutes);
-      timerButton.focus();
-    });
-    timerBox.append(option);
-  }
   hero.prepend(timerBox);
   let clockTick: ReturnType<typeof setTimeout> | undefined;
   function updateClock() {
     clearTimeout(clockTick);
     const deadline = player.sleepDeadline;
     const minutes = Math.max(1, Math.ceil((deadline-Date.now())/60000));
-    if (deadline) {
-      const nextMinute = deadline - Date.now() - (minutes - 1) * 60000;
-      clockTick = setTimeout(updateClock, Math.max(100, nextMinute + 10));
+    if (deadline || !timerBox.hidden) {
+      const now = Date.now();
+      const countdown = deadline ? deadline - now - (minutes - 1) * 60000 : Infinity;
+      const preview = timerBox.hidden ? Infinity : 60000 - now % 60000;
+      clockTick = setTimeout(updateClock, Math.max(100, Math.min(countdown, preview) + 10));
     }
-    timerLabel.textContent = deadline ? minutes+"분" : "";
-    timerButton.title = deadline ? `취침 타이머 · ${minutes}분 남음` : "취침 타이머";
+    const left = minutes < 60 ? minutes+"분" :
+      Math.floor(minutes / 60)+"시간"+(minutes % 60 ? " "+minutes % 60+"분" : "");
+    timerLabel.textContent = deadline ? left : "";
+    timerButton.title = deadline ? `취침 타이머 · ${left} 남음` : "취침 타이머";
     timerButton.setAttribute("aria-label",timerButton.title);
-    timerStatus.textContent = deadline ? new Date(deadline).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+"에 재생 정지" : "얼마 후에 멈출까요?";
+    sleepPanel.update(deadline);
   }
 
-  const closeQuick = () => {
-    if (!timerBox.hidden) {
-      timerBox.hidden = true;
-      timerButton.setAttribute("aria-expanded", "false");
-      resize();
-    }
-    if (volumeBox.parentElement !== hero || volumeBox.hidden) return;
-    volumeBox.hidden = true;
+  function closeQuick() {
+    timerBox.hidden = true;
+    timerButton.setAttribute("aria-expanded", "false");
+    if (volumeBox.parentElement === hero) volumeBox.hidden = true;
     quickVolume.setAttribute("aria-expanded", "false");
-    resize();
-  };
+  }
   const dismiss = (e: Event) => {
     if (e.target instanceof Node && !quickVolume.contains(e.target) && !volumeBox.contains(e.target)
       && !timerButton.contains(e.target) && !timerBox.contains(e.target)) closeQuick();
@@ -664,6 +666,7 @@ export async function mountApp(root: HTMLElement) {
     if (
       headerState !== `${panel}:${pinned}:${pinBusy}:${scheduleId}:${isMini}`
     ) {
+      closeQuick();
       headerState = `${panel}:${pinned}:${pinBusy}:${scheduleId}:${isMini}`;
       const heading = node(
         "h1",
@@ -893,8 +896,11 @@ export async function mountApp(root: HTMLElement) {
     if (document.activeElement !== volume)
       volume.value = String(currentVolume);
     volumeValue.textContent = `${volume.value}%`;
-    mute.textContent = Number(volume.value) === 0 ? "음소거 해제" : "음소거";
-    mute.setAttribute("aria-label", mute.textContent);
+    const muted = Number(volume.value) === 0;
+    muteText.textContent = muted ? "음소거 해제" : "음소거";
+    mute.title = muteText.textContent;
+    mute.setAttribute("aria-label", mute.title);
+    muteIcon.querySelector("path")?.setAttribute("d", muted ? "M3 9h4l5-4v14l-5-4H3z M16 10l5 5m0-5-5 5" : speakerPath);
     quickVolume.classList.toggle("muted-volume", Number(volume.value) === 0);
     if (panel === "settings" && main.querySelector(".settings")) {
       const check = main.querySelector<HTMLInputElement>(

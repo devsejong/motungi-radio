@@ -43,11 +43,16 @@ export class PlayerController {
   get sleepDeadline() {
     return this.deadline;
   }
-  setSleepTimer(minutes: 0 | 15 | 30 | 60 | 90) {
+  setSleepTimer(minutes: number) {
+    if (!Number.isInteger(minutes) || minutes < 0 || minutes >= 1440) return;
+    this.setSleepDeadline(minutes ? Date.now() + minutes * 60000 : 0);
+  }
+  setSleepDeadline(deadline: number) {
+    const delay = deadline - Date.now();
+    if (deadline !== 0 && (!Number.isFinite(delay) || delay <= 0 || delay > 26 * 3600000)) return;
     clearTimeout(this.sleepTimer);
-    this.deadline = minutes ? Date.now() + minutes * 60000 : 0;
-    if (minutes)
-      this.sleepTimer = setTimeout(() => this.expireSleep(), minutes * 60000);
+    this.deadline = deadline;
+    if (deadline) this.sleepTimer = setTimeout(() => this.expireSleep(), delay);
     this.publish({});
   }
   private expireSleep() {

@@ -1046,9 +1046,6 @@ header .quick-control {
 }
 .quick-control svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
 .quick-control[aria-expanded=true], .quick-control.muted-volume { color: var(--accent); background: var(--selected); }
-.now-playing .volume-setting { border: none; padding: 0 2px 8px; margin: 0 0 10px; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
-.now-playing .volume-controls { margin-top: 4px; }
-.now-playing .setting-heading { font-size: 11px; }
 .connection { font-size: 12px; color: var(--muted); margin-top: 8px; }
 .now-playing [data-key=retry] { color: var(--accent); background: var(--selected); font-size: 12px; margin-top: 4px; }
 .thumbnail { position: relative; }
@@ -1061,10 +1058,6 @@ header .quick-control {
 header .sleep-clock { width: auto; min-width: 28px; display: inline-flex; justify-content: center; align-items: center; }
 .sleep-clock span:not(:empty) { margin-left: 3px; font-size: 11px; font-weight: 650; font-variant-numeric: tabular-nums; }
 header .sleep-clock:has(span:not(:empty)) { color: var(--accent); background: var(--selected); }
-.sleep-options { display: flex; align-items: center; gap: 5px; padding: 0 0 10px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
-.timer-status { flex-basis: 100%; color: var(--muted); font-size: 12px; margin: 2px 0; }
-.sleep-options button { flex: 1; white-space: nowrap; font-size: 12px; padding: 6px 3px; background: var(--selected); color: var(--accent); }
-.sleep-options button:last-child { color: var(--muted); background: transparent; }
 .mini-player header.draggable:has(.sleep-clock span:not(:empty)) .brand-heading span { display:none; }
 .shell:not(.mini-player) header.draggable:has(.sleep-clock span:not(:empty)) {
   gap: 2px;
@@ -1073,3 +1066,95 @@ header .sleep-clock:has(span:not(:empty)) { color: var(--accent); background: va
   gap: 4px;
   font-size: 13px;
 }
+
+/* Quick controls overlay the player without participating in native window sizing. */
+.now-playing { position: relative; }
+.now-playing > :is(.volume-setting, .sleep-options) {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  right: 0;
+  padding: 12px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+  box-shadow: 0 6px 20px #101b3726;
+}
+.now-playing .volume-setting {
+  display: flex;
+  align-items: center;
+  width: 258px;
+  padding: 4px 12px 4px 8px;
+  gap: 10px;
+}
+.now-playing .setting-heading { display: contents; }
+.now-playing .setting-heading label, .now-playing .volume-controls span { display: none; }
+.now-playing .volume-controls { flex: 1; margin: 0; }
+.now-playing .volume-controls button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  color: var(--accent);
+}
+.volume-controls svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.settings .volume-controls svg { display: none; }
+.now-playing .volume-setting output { order: 1; width: 38px; text-align: right; color: var(--ink); font-weight: 600; }
+.sleep-options { width: 100%; display: grid; gap: 8px; font-variant-numeric: tabular-nums; }
+.timer-presets, .timer-entry, .timer-fields, .timer-modes { display: flex; align-items: center; }
+.timer-presets, .timer-entry { gap: 6px; }
+.sleep-options button { white-space: nowrap; font-size: 12px; height: 30px; padding: 0 6px; }
+.timer-presets button { flex: 1; background: var(--selected); color: var(--accent); border: 0; }
+.timer-presets button:last-child { color: var(--ink); background: var(--bg); }
+.timer-presets button:hover:enabled { box-shadow: inset 0 0 0 1px var(--accent); }
+.timer-modes { padding: 2px; background: var(--bg); border-radius: 8px; }
+.timer-modes button { border: none; background: transparent; height: 26px; border-radius: 6px; }
+.timer-modes button[aria-pressed=true] { background: var(--surface); box-shadow: 0 1px 3px #101b3726; font-weight: 600; }
+.timer-fields { flex: 1; justify-content: center; gap: 5px; }
+.timer-fields input {
+  width: 32px;
+  height: 30px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.timer-apply { background: var(--accent); color: var(--on); border: none; min-width: 50px; font-weight: 600; }
+.timer-apply:hover { background: var(--accent); }
+.timer-status { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
+.timer-status::before { content: "취침 타이머"; color: var(--ink); font-weight: 650; }
+.timer-fields input:focus-visible { outline-offset: -2px; }
+.now-playing .volume-controls input:focus-visible { outline-offset: 3px; border-radius: 8px; }
+.mini-player .timer-apply.tomorrow::before { content: "내일 "; }
+.mini-player .now-playing > :is(.volume-setting, .sleep-options) {
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: var(--bg);
+  box-shadow: none;
+  border-radius: 0;
+}
+.mini-player .now-playing:has(> :is(.sleep-options,.volume-setting):not([hidden])) > :not(.volume-setting,.sleep-options) { visibility: hidden; }
+.mini-player .volume-controls button { background: transparent; }
+.mini-player .sleep-options { gap: 4px; grid-template-rows: 24px 24px; }
+.mini-player .timer-status { display: none; }
+.mini-player .timer-presets button, .mini-player .timer-apply, .mini-player .timer-fields input { height: 24px; border-radius: 6px; }
+.mini-player .timer-modes { background: var(--line); }
+.mini-player .timer-modes button { height: 20px; }
+.mini-player .timer-fields input { background: var(--surface); font-size: 13px; }
