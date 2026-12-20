@@ -45,6 +45,7 @@ mod tests {
         s.onboarding_completed = true;
         s.appearance = "dark".into();
         s.player_mode = "mini".into();
+        s.mini_player = true;
         store.save(s.clone()).unwrap();
         assert_eq!(SettingsStore::new(p).load().unwrap(), s);
         let restored = restore(json!({"appearance":"broken", "playerMode":"bad"}));
@@ -114,6 +115,8 @@ pub struct Settings {
     #[serde(default = "full_mode")]
     pub player_mode: String,
     #[serde(default)]
+    pub mini_player: bool,
+    #[serde(default)]
     pub channel_order: Vec<String>,
     #[serde(default)]
     pub disabled_channel_ids: Vec<String>,
@@ -135,6 +138,7 @@ impl Default for Settings {
             onboarding_completed: false,
             appearance: system_appearance(),
             player_mode: full_mode(),
+            mini_player: false,
             channel_order: vec![],
             disabled_channel_ids: vec![],
             volume: 100.0,
@@ -181,6 +185,7 @@ fn restore(v: Value) -> Settings {
     {
         s.player_mode = value.into();
     }
+    s.mini_player = v["miniPlayer"].as_bool().unwrap_or(false);
     s.analytics_enabled = v["analyticsEnabled"].as_bool().unwrap_or(false);
     s.onboarding_completed = v["onboardingCompleted"].as_bool().unwrap_or(false);
     let ids = |field: &str| {

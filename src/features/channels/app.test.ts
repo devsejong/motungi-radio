@@ -127,7 +127,7 @@ it("restores silently, shows only Gyeongin and safely renders remote text", asyn
   expect(root.textContent).not.toContain("TBN 부산");
   expect(root.querySelector("script")).toBeNull();
   expect(root.textContent).toContain("현재 방송 <script>");
-  expect(root.querySelector("input[type=range]")).toBeNull();
+  expect(root.querySelector(".volume-setting")?.hasAttribute("hidden")).toBe(true);
 });
 it("keeps playback through settings, schedule and channel-list transitions", async () => {
   dispose = await mountApp(root);
@@ -192,7 +192,7 @@ it("keeps volume DOM and focus through saves and metadata refresh; remembers app
   click("음소거");
   await tick();
   expect(saved.volume).toBe(0);
-  click("음소거");
+  click("음소거 해제");
   await tick();
   expect(saved.volume).toBe(23);
 });
@@ -698,4 +698,18 @@ it("offers editing when every channel is excluded", async () => {
   expect(root.querySelector<HTMLButtonElement>('[data-key="next-channel"]')?.disabled).toBe(true);
   click("넘길 채널 선택하기");
   expect(root.querySelectorAll(".channel-include")).toHaveLength(3);
+});
+
+it("remembers mini mode independently and exposes quick volume without autoplay", async () => {
+  saved.miniPlayer = true;
+  dispose = await mountApp(root);
+  await tick();
+  expect(root.querySelector(".mini-player")).toBeTruthy();
+  click("음량 조절");
+  expect(root.querySelector(".volume-setting")?.hasAttribute("hidden")).toBe(false);
+  click("일반 화면으로");
+  await tick();
+  expect(saved.miniPlayer).toBe(false);
+  expect(saved.playerMode).toBe("full");
+  expect(mock.resolve).not.toHaveBeenCalled();
 });

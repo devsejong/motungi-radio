@@ -130,6 +130,7 @@ export async function mountApp(root: HTMLElement) {
   const player = new PlayerController({
     transport: new HtmlAudioTransport(),
     resolve: resolveStream,
+    retryDelays: [1500, 3000, 6000],
     persist: (patch) => {
       void settings.update((s) => ({ ...s, ...patch }));
     },
@@ -251,7 +252,10 @@ export async function mountApp(root: HTMLElement) {
   heroTop.append(cover, heroText);
   heroBottom.append(dial, control);
   error.setAttribute("role", "alert");
-  hero.append(heroTop, heroBottom, error);
+  const connection = node("div", undefined, "connection");
+  connection.setAttribute("role", "status");
+  const retry = button("다시 듣기", "다시 듣기", () => void player.retry(), "retry");
+  hero.append(heroTop, heroBottom, connection, error, retry);
   hero.setAttribute("aria-label", "현재 프로그램");
   const volumeBox = node("section", undefined, "volume-setting"),
     volumeLabel = node("label", "음량"),
@@ -284,6 +288,31 @@ export async function mountApp(root: HTMLElement) {
   volumeHeading.append(volumeLabel, volumeValue);
   volumeControls.append(node("span", "◖))", "speaker"), volume, mute);
   volumeBox.append(volumeHeading, volumeControls);
+  const quickVolume = button("", "음량 조절", () => {
+    volumeBox.hidden = !volumeBox.hidden;
+    quickVolume.setAttribute("aria-expanded", String(!volumeBox.hidden));
+    resize();
+  }, "quick-volume");
+  quickVolume.className = "quick-control";
+  quickVolume.title = "음량 조절";
+  quickVolume.append(glyph("M3 9h4l5-4v14l-5-4H3z M16 9a5 5 0 0 1 0 6 M19 6a9 9 0 0 1 0 12"));
+  const closeVolume = () => {
+    if (volumeBox.parentElement !== hero || volumeBox.hidden) return;
+    volumeBox.hidden = true;
+    quickVolume.setAttribute("aria-expanded", "false");
+    resize();
+  };
+  const dismiss = (e: Event) => {
+    if (e.target instanceof Node && !quickVolume.contains(e.target) && !volumeBox.contains(e.target)) closeVolume();
+  };
+  const escape = (e: KeyboardEvent) => {
+    if (e.key === "Escape" && volumeBox.parentElement === hero && !volumeBox.hidden) {
+      closeVolume();
+      quickVolume.focus();
+    }
+  };
+  document.addEventListener("pointerdown", dismiss);
+  document.addEventListener("keydown", escape);
   const updateNotice = button(
     "새 버전 설치 준비 완료 · 설정에서 업데이트",
     "업데이트 알림",
@@ -414,6 +443,11 @@ export async function mountApp(root: HTMLElement) {
   );
   welcome.append(welcomeBody, welcomeActions);
   root.replaceChildren(welcome, shell);
+  let followed: string | null = null;
+  let lastScrollInput = 0;
+  const browsing = () => { lastScrollInput = Date.now(); };
+  main.addEventListener("wheel", browsing);
+  main.addEventListener("touchmove", browsing);
   let headerState = "";
   let poller: ProgramPoller | undefined,
     resized = "",
@@ -599,6 +633,8 @@ export async function mountApp(root: HTMLElement) {
           isMini ? "일반 화면으로" : "미니모드로 전환",
           () => {
             miniPlayer = !miniPlayer;
+            const value = miniPlayer;
+            void settings.update(s => ({ ...s, miniPlayer: value }));
             render();
           },
           "player-mode",
@@ -612,7 +648,7 @@ export async function mountApp(root: HTMLElement) {
               : "M3 8h5V3M21 8h-5V3M8 21v-5H3M16 21v-5h5",
           ),
         );
-        header.append(mode);
+        header.append(quickVolume, mode);
       }
       header.append(
         (() => {
@@ -697,6 +733,11 @@ export async function mountApp(root: HTMLElement) {
       );
       if (!isMini) header.append(gear);
     }
+    if (panel === "channels" && volumeBox.parentElement !== hero) {
+      hero.prepend(volumeBox);
+      volumeBox.hidden = true;
+    }
+    quickVolume.setAttribute("aria-expanded", String(!volumeBox.hidden));
     const state = player.state,
       current = stations.find((s) => s.id === state.stationId),
       p = state.stationId ? program(state.stationId) : null;
@@ -759,6 +800,10 @@ export async function mountApp(root: HTMLElement) {
         .filter(Boolean)
         .join(" / ");
     error.hidden = !error.textContent;
+    connection.hidden = state.status !== "loading";
+    connection.textContent = state.retryAttempt ? `다시 연결 중 · ${state.retryAttempt}/3` : "방송 연결 중…";
+    retry.hidden = !state.error?.retryable;
+    shell.classList.toggle("is-playing", state.status === "playing");
     const now = Date.now();
     const nextSlot = (
       schedules.get(state.stationId ?? "")?.entries ?? []
@@ -779,6 +824,8 @@ export async function mountApp(root: HTMLElement) {
       volume.value = String(settings.settings.volume);
     volumeValue.textContent = `${volume.value}%`;
     mute.textContent = Number(volume.value) === 0 ? "음소거 해제" : "음소거";
+    mute.setAttribute("aria-label", mute.textContent);
+    quickVolume.classList.toggle("muted-volume", Number(volume.value) === 0);
     if (panel === "settings" && main.querySelector(".settings")) {
       const check = main.querySelector<HTMLInputElement>(
         "input[type=checkbox]",
@@ -840,6 +887,7 @@ export async function mountApp(root: HTMLElement) {
       }
     if (panel === "settings") {
       const section = node("section", undefined, "settings");
+      volumeBox.hidden = false;
       section.append(volumeBox);
       const appearance = node("div", undefined, "appearance");
       appearance.append(node("h3", "화면 모드"));
@@ -1107,6 +1155,13 @@ export async function mountApp(root: HTMLElement) {
           ),
         );
         copy.title = `${row.name} · ${copy.querySelector(".program")?.textContent ?? ""}`;
+        if (row.id === state.stationId && state.status === "playing") {
+          const bars = node("span", undefined, "on-air-bars");
+          bars.setAttribute("aria-hidden", "true");
+          bars.append(node("i"), node("i"), node("i"));
+          thumb.append(bars);
+          choose.setAttribute("aria-label", row.name + " 재생 중");
+        }
         choose.append(thumb, copy);
         const schedule = button(
           "편성표",
@@ -1214,6 +1269,18 @@ export async function mountApp(root: HTMLElement) {
       if (infoError) main.append(node("p", infoError, "muted"));
     } else main.append(node("p", "방송 목록을 불러오는 중입니다."));
     main.scrollTop = scroll;
+    if (panel !== "channels" || compact || isMini) {
+      followed = null;
+    } else if (ready && !editingChannels && followed !== state.stationId) {
+      const currentRow = main.querySelector<HTMLElement>(".station.selected");
+      if (currentRow && (!followed || Date.now() - lastScrollInput > 1000)) {
+        const heading = main.querySelector<HTMLElement>(".channel-list-heading")!;
+        const box = currentRow.getBoundingClientRect();
+        main.scrollTop += box.top - main.getBoundingClientRect().top
+          + (box.height - main.clientHeight - heading.offsetHeight) / 2;
+      }
+      followed = state.stationId;
+    }
     if (
       panel === "schedule" &&
       scheduleFocusPending &&
@@ -1287,6 +1354,7 @@ export async function mountApp(root: HTMLElement) {
     .catch(() => {});
   await settings.load();
   if (!isAppStore) updater.start();
+  miniPlayer = settings.settings.miniPlayer === true;
   channelsVisible = settings.settings.playerMode !== "mini";
   lastVolume = settings.settings.volume || 100;
   player.restore(settings.settings.lastStationId, settings.settings.volume);
@@ -1348,6 +1416,8 @@ export async function mountApp(root: HTMLElement) {
   document.addEventListener("visibilitychange", refresh);
   window.addEventListener("focus", refresh);
   return () => {
+    document.removeEventListener("pointerdown", dismiss);
+    document.removeEventListener("keydown", escape);
     disposed = true;
     analytics.dispose();
     updater.dispose();

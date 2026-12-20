@@ -105,3 +105,30 @@ describe("player intent and event state", () => {
     expect(persist).toHaveBeenCalledWith({ lastStationId: "a" });
   });
 });
+
+it("bounds automatic retries and cancels scheduled work on stop or station changes", async () => {
+  vi.useFakeTimers();
+  try {
+    const s = setup();
+    const player = new PlayerController({transport:s.transport,resolve:s.resolve,retryDelays:[100,200,300]});
+    const fail = () => s.events().error({code:"network",message:"offline",retryable:true});
+    await player.select("a");
+    for(const delay of [100,200,300]) {
+      fail();
+      expect(player.state.status).toBe("loading");
+      await vi.advanceTimersByTimeAsync(delay);
+    }
+    fail();
+    expect(player.state.status).toBe("error");
+    expect(s.resolve).toHaveBeenCalledTimes(4);
+    await player.retry();
+    fail();
+    await player.select("b");
+    await vi.advanceTimersByTimeAsync(500);
+    expect(s.resolve).toHaveBeenCalledTimes(6);
+    fail();
+    player.stop();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(s.resolve).toHaveBeenCalledTimes(6);
+  } finally { vi.useRealTimers(); }
+});

@@ -36,6 +36,7 @@ export interface Playback {
   status: "idle" | "loading" | "playing" | "stopped" | "error";
   stationId: string | null;
   requestId: number;
+  retryAttempt?: number;
   error: AppError | null;
 }
 export interface ScheduleEntry {
@@ -65,6 +66,7 @@ export interface Settings {
   analyticsEnabled?: boolean;
   onboardingCompleted?: boolean;
   appearance?: "system" | "light" | "dark";
+  miniPlayer?: boolean;
   playerMode?: "full" | "mini";
   channelOrder: string[];
   disabledChannelIds: string[];

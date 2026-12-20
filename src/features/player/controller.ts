@@ -17,6 +17,7 @@ export interface Transport {
 }
 export interface PlayerDependencies {
   transport: Transport;
+  retryDelays?: readonly number[];
   resolve(
     stationId: string,
     signal: AbortSignal,
@@ -37,6 +38,7 @@ export class PlayerController {
     error: null,
   };
   private intent = false;
+  private retryTimer?: ReturnType<typeof setTimeout>;
   private pending?: AbortController;
   private listeners = new Set<(state: Playback) => void>();
   constructor(private readonly dependencies: PlayerDependencies) {
@@ -57,6 +59,8 @@ export class PlayerController {
     for (const listener of this.listeners) listener(this.state);
   }
   private invalidate() {
+    clearTimeout(this.retryTimer);
+    this.current.retryAttempt = 0;
     this.pending?.abort();
     this.pending = undefined;
     this.current = { ...this.current, requestId: this.current.requestId + 1 };
@@ -106,13 +110,14 @@ export class PlayerController {
     this.stop();
     this.listeners.clear();
   }
-  private async connect(stationId: string) {
+  private async connect(stationId: string, attempt = 0) {
     this.invalidate();
     this.intent = true;
     const requestId = this.current.requestId;
     const abort = new AbortController();
     this.pending = abort;
-    this.publish({ stationId, status: "loading", error: null });
+    this.publish({ stationId, status: "loading", error: null, retryAttempt: attempt });
+    let playingSince: number | undefined;
     const active = () =>
       !abort.signal.aborted &&
       this.intent &&
@@ -121,7 +126,17 @@ export class PlayerController {
       if (!active()) return;
       abort.abort();
       this.dependencies.transport.stop();
-      this.publish({ status: "error", error: e });
+      const used = playingSince !== undefined && Date.now() - playingSince >= 30000 ? 0 : attempt;
+      const delay = this.dependencies.retryDelays?.[used];
+      if (delay !== undefined && e.retryable && ["timeout", "network", "unavailable"].includes(e.code)) {
+        this.retryTimer = setTimeout(() => {
+          if (this.intent && this.current.requestId === requestId)
+            void this.connect(stationId, used + 1);
+        }, delay);
+        this.publish({ status: "loading", retryAttempt: used + 1 });
+        return;
+      }
+      this.publish({ status: "error", error: e, retryAttempt: 0 });
     };
     try {
       const result = await this.dependencies.resolve(stationId, abort.signal);
@@ -140,7 +155,9 @@ export class PlayerController {
       }
       this.dependencies.transport.start(result.data, {
         playing: () => {
-          if (active()) this.publish({ status: "playing", error: null });
+          if (!active()) return;
+          playingSince ??= Date.now();
+          this.publish({ status: "playing", error: null, retryAttempt: 0 });
         },
         waiting: () => {
           if (active()) this.publish({ status: "loading" });

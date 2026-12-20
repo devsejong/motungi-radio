@@ -768,7 +768,7 @@ header {
   align-items: center;
 }
 .channel-step {
-  opacity: 0.67;
+  opacity: 1;
   min-height: 28px;
   flex-direction: row;
   gap: 3px;
@@ -791,7 +791,7 @@ header {
   stroke-width: 1.8;
 }
 .channel-step .neighbor-name {
-  font-size: 9px;
+  font-size: 10px;
   max-width: 100%;
 }
 .tuned-channel {
@@ -1034,3 +1034,27 @@ main { padding-left: 8px; padding-right: 8px; }
 @media (prefers-reduced-motion: reduce) {
   .shell:not(.panel-open):not(.mini-player):not(.channels-collapsed) main { animation: none; }
 }
+
+header .quick-control {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+  color: var(--ink);
+  border-radius: 7px;
+}
+.quick-control svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.quick-control[aria-expanded=true], .quick-control.muted-volume { color: var(--accent); background: var(--selected); }
+.now-playing .volume-setting { border: none; padding: 0 2px 8px; margin: 0 0 10px; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
+.now-playing .volume-controls { margin-top: 4px; }
+.now-playing .setting-heading { font-size: 11px; }
+.connection { font-size: 12px; color: var(--muted); margin-top: 8px; }
+.now-playing [data-key=retry] { color: var(--accent); background: var(--selected); font-size: 12px; margin-top: 4px; }
+.thumbnail { position: relative; }
+.on-air-bars { position: absolute; inset: auto 2px 2px auto; display: flex; justify-content: center; align-items: end; gap: 2px; background: var(--accent); padding: 4px; border-radius: 5px; }
+.on-air-bars i { width: 2px; height: 10px; background: var(--on); transform-origin: bottom; animation: meter .7s ease-in-out infinite alternate; }
+.on-air-bars i:nth-child(2) { animation-delay: -.45s; }
+.on-air-bars i:last-child { animation-delay: -.2s; }
+@keyframes meter { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .on-air-bars i { animation: none; } .on-air-bars i:nth-child(odd) { height: 6px; } }
