@@ -31,6 +31,9 @@ public class MotungiCapture {
  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hwnd);
  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);
  [DllImport("user32.dll")] public static extern void mouse_event(uint flags,uint x,uint y,uint data,UIntPtr extra);
+ [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hwnd);
+ [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hwnd,int cmd);
+ [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hwnd,uint msg,IntPtr wp,IntPtr lp);
  public delegate bool EnumProc(IntPtr hwnd,IntPtr data);
  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc callback,IntPtr data);
  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hwnd);
@@ -79,6 +82,41 @@ public class MotungiCapture {
  try { if (-not [MotungiCapture]::PrintWindow($window,$hdc,2)) { throw 'Window capture failed' } }
  finally { $graphics.ReleaseHdc($hdc); $graphics.Dispose() }
  try { $image.Save("$proof/windows-player.png",[Drawing.Imaging.ImageFormat]::Png) } finally { $image.Dispose() }
+ # Exercise both dismissal modes on the installed WebView2 player.
+ Add-Type -AssemblyName UIAutomationClient
+ $rootElement = [System.Windows.Automation.AutomationElement]::FromHandle($window)
+ function Find-PlayerControl([string]$name) {
+  $condition = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty,$name)
+  for ($attempt=0; $attempt -lt 15; $attempt++) {
+   $element = $rootElement.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$condition)
+   if ($element) { return $element }
+   Start-Sleep -Milliseconds 300
+  }
+  throw "Player control not found: $name"
+ }
+ $gear = Find-PlayerControl '설정'
+ $bounds = $gear.Current.BoundingRectangle
+ [MotungiCapture]::SetCursorPos([int]($bounds.Left+$bounds.Width/2),[int]($bounds.Top+$bounds.Height/2)) | Out-Null
+ [MotungiCapture]::mouse_event(2,0,0,0,[UIntPtr]::Zero)
+ Start-Sleep -Milliseconds 100
+ [MotungiCapture]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
+ foreach ($expectedState in @('Off','On')) {
+  $control = Find-PlayerControl '작업 표시줄에 아이콘 표시'
+  $toggle = $control.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
+  if ($toggle.Current.ToggleState.ToString() -ne $expectedState) { throw "Unexpected initial checkbox state: $expectedState" }
+  $toggle.Toggle()
+  Start-Sleep -Seconds 2
+  if ($toggle.Current.ToggleState.ToString() -eq $expectedState) { throw 'Taskbar setting did not change' }
+  [MotungiCapture]::PostMessage($window,0x10,[IntPtr]::Zero,[IntPtr]::Zero) | Out-Null
+  Start-Sleep -Seconds 2
+  if ($expectedState -eq 'Off') {
+   if (-not [MotungiCapture]::IsIconic($window) -or -not [MotungiCapture]::IsWindowVisible($window)) { throw 'Expected minimized player' }
+   [MotungiCapture]::ShowWindow($window,9) | Out-Null
+   Start-Sleep -Seconds 1
+   if ([MotungiCapture]::IsIconic($window)) { throw 'Player did not restore' }
+  } elseif ([MotungiCapture]::IsWindowVisible($window)) { throw 'Expected hidden player' }
+ }
+ Write-Host 'Taskbar toggle, minimize, restore and tray-only hide passed'
  @("Source workflow run: $env:SOURCE_RUN", "Installed identity: $($pkg.PackageFullName)", "MSIX SHA256: $expected", 'Installed and launched. Audio, login, sleep and upgrade not verified.') | Set-Content "$proof/verification.txt" -Encoding utf8
 } finally {
  Get-Process -Name motungi-radio -ErrorAction SilentlyContinue | Stop-Process -Force

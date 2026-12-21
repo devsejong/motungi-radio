@@ -67,6 +67,7 @@ export interface Settings {
   onboardingCompleted?: boolean;
   appearance?: "system" | "light" | "dark";
   miniPlayer?: boolean;
+  showInTaskbar?: boolean;
   playerMode?: "full" | "mini";
   channelOrder: string[];
   disabledChannelIds: string[];

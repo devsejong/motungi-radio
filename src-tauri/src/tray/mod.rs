@@ -16,6 +16,7 @@ use tauri::{
 #[derive(Default)]
 struct PlayerWindowState {
     pinned: AtomicBool,
+    taskbar: AtomicBool,
 }
 
 struct TrayMenuState {
@@ -32,6 +33,32 @@ fn menu_label(text: &str) -> String {
     } else {
         label
     }
+}
+
+#[cfg(target_os = "windows")]
+pub fn set_taskbar(app: &tauri::AppHandle, enabled: bool) -> Result<bool, ()> {
+    let state = app.state::<PlayerWindowState>();
+    let previous = state.taskbar.load(Ordering::SeqCst);
+    if previous != enabled {
+        let window = app.get_webview_window("main").ok_or(())?;
+        window.set_skip_taskbar(!enabled).map_err(|_| ())?;
+        state.taskbar.store(enabled, Ordering::SeqCst);
+    }
+    Ok(previous)
+}
+
+fn dismiss(window: &tauri::WebviewWindow) {
+    let taskbar = window.state::<PlayerWindowState>().taskbar.load(Ordering::SeqCst);
+    if cfg!(target_os = "linux") || taskbar {
+        let _ = window.minimize();
+    } else {
+        let _ = window.hide();
+    }
+}
+
+// Windows considers a minimized window visible. Resizing must not restore it.
+fn is_open(window: &tauri::WebviewWindow) -> bool {
+    window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false)
 }
 
 fn hide_on_blur(pinned: bool) -> bool {
@@ -151,10 +178,7 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         window.on_window_event(move |event| match event {
             WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
-                #[cfg(target_os = "linux")]
-                let _ = handle.minimize();
-                #[cfg(not(target_os = "linux"))]
-                let _ = handle.hide();
+                dismiss(&handle);
             }
             WindowEvent::Focused(false) => {
                 if !hide_on_blur(
@@ -169,7 +193,7 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
                 if let Ok(mut state) = state.lock() {
                     state.blurred = Some(Instant::now());
                 }
-                let _ = handle.hide();
+                dismiss(&handle);
             }
             _ => {}
         });
@@ -224,14 +248,14 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
                     let Ok(mut state) = state.lock() else { return };
                     let decision = toggle(
                         &mut state,
-                        window.is_visible().unwrap_or(false),
+                        is_open(&window),
                         Instant::now(),
                     );
                     drop(state);
                     match decision {
                         Some(true) => show(app, Some(rect)),
                         Some(false) => {
-                            let _ = window.hide();
+                            dismiss(&window);
                         }
                         None => {}
                     }
@@ -245,7 +269,16 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 // The webview starts hidden. Open only after the first complete UI and resize.
 #[tauri::command]
 pub fn frontend_ready(app: tauri::AppHandle) {
-    if crate::desktop::is_autostart(std::env::args()) { return; }
+    let autostart = crate::desktop::is_autostart(std::env::args());
+    #[cfg(target_os = "windows")]
+    if app.state::<crate::settings::SettingsStore>().load().is_ok_and(|s| s.show_in_taskbar)
+        && set_taskbar(&app, true).is_ok() && autostart
+    {
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.minimize();
+        }
+    }
+    if autostart { return; }
     let rect = app.tray_by_id("radio").and_then(|t| t.rect().ok().flatten());
     // If macOS has not published the status item position, leave the window hidden.
     // A subsequent tray click supplies its position instead of flashing at the center.
@@ -524,7 +557,7 @@ pub fn set_player_size(
         .pinned
         .load(Ordering::SeqCst)
     {
-        if window.is_visible().unwrap_or(false) {
+        if is_open(&window) {
             show(
                 &app,
                 app.tray_by_id("radio")

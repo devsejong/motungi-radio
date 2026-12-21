@@ -2,6 +2,7 @@ import { sleepOptions } from "./features/player/sleepOptions";
 import { Analytics } from "./features/analytics/controller";
 import {
   isAppStore,
+  isMicrosoftStore,
   distributionName,
   supportsAutostart,
 } from "./shared/distribution";
@@ -904,9 +905,11 @@ export async function mountApp(root: HTMLElement) {
     quickVolume.classList.toggle("muted-volume", Number(volume.value) === 0);
     if (panel === "settings" && main.querySelector(".settings")) {
       const check = main.querySelector<HTMLInputElement>(
-        "input[type=checkbox]",
+        "input[data-key=autostart]",
       );
       if (check) check.checked = autostart.enabled;
+      const taskbar = main.querySelector<HTMLInputElement>("input[data-key=taskbar]");
+      if (taskbar && !taskbar.disabled) taskbar.checked = !!settings.settings.showInTaskbar;
       main
         .querySelectorAll<HTMLButtonElement>(".appearance button")
         .forEach((b) =>
@@ -1003,6 +1006,22 @@ export async function mountApp(root: HTMLElement) {
           "muted",
         ),
       );
+      if (isMicrosoftStore || navigator.platform.startsWith("Win")) {
+        const taskbarLabel = node("label", "작업 표시줄에 아이콘 표시", "autostart");
+        const taskbar = node("input");
+        taskbar.type = "checkbox";
+        taskbar.dataset.key = "taskbar";
+        taskbar.checked = !!settings.settings.showInTaskbar;
+        taskbar.onchange = async () => {
+          const showInTaskbar = taskbar.checked;
+          taskbar.disabled = true;
+          await settings.update(s => ({ ...s, showInTaskbar }));
+          taskbar.checked = !!settings.settings.showInTaskbar;
+          taskbar.disabled = false;
+        };
+        taskbarLabel.append(taskbar);
+        section.append(taskbarLabel);
+      }
       const settingsError = node(
         "p",
         autostart.error?.message,

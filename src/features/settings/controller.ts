@@ -11,6 +11,7 @@ export const defaults = (): Settings => ({
   onboardingCompleted: false,
   appearance: "system",
   playerMode: "full",
+  showInTaskbar: false,
   channelOrder: [],
   disabledChannelIds: [],
   volume: 100,

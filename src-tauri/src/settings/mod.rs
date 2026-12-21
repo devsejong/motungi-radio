@@ -46,6 +46,9 @@ mod tests {
         s.appearance = "dark".into();
         s.player_mode = "mini".into();
         s.mini_player = true;
+        assert!(!restore(json!({})).show_in_taskbar);
+        assert!(!restore(json!({"showInTaskbar":"true"})).show_in_taskbar);
+        s.show_in_taskbar = true;
         s.channel_volumes.insert("kbs-22".into(), 37.0);
         let partial = restore(json!({"channelVolumes":{"kbs-21":12,"kbs-22":-5,"bogus":60,"kbs-23":"bad"}}));
         assert_eq!(partial.channel_volumes.len(), 1);
@@ -121,6 +124,8 @@ pub struct Settings {
     #[serde(default)]
     pub mini_player: bool,
     #[serde(default)]
+    pub show_in_taskbar: bool,
+    #[serde(default)]
     pub channel_order: Vec<String>,
     #[serde(default)]
     pub disabled_channel_ids: Vec<String>,
@@ -145,6 +150,7 @@ impl Default for Settings {
             appearance: system_appearance(),
             player_mode: full_mode(),
             mini_player: false,
+            show_in_taskbar: false,
             channel_order: vec![],
             disabled_channel_ids: vec![],
             channel_volumes: Default::default(),
@@ -203,6 +209,7 @@ fn restore(v: Value) -> Settings {
     {
         s.player_mode = value.into();
     }
+    s.show_in_taskbar = v["showInTaskbar"].as_bool().unwrap_or(false);
     s.mini_player = v["miniPlayer"].as_bool().unwrap_or(false);
     s.analytics_enabled = v["analyticsEnabled"].as_bool().unwrap_or(false);
     s.onboarding_completed = v["onboardingCompleted"].as_bool().unwrap_or(false);
@@ -285,6 +292,25 @@ pub fn load_settings(store: tauri::State<'_, SettingsStore>) -> ApiResult<Settin
 pub fn save_settings(
     settings: Settings,
     store: tauri::State<'_, SettingsStore>,
+    app: tauri::AppHandle,
 ) -> ApiResult<Settings> {
-    store.save(settings).into()
+    #[cfg(target_os = "windows")]
+    {
+        let previous = match crate::tray::set_taskbar(&app, settings.show_in_taskbar) {
+            Ok(previous) => previous,
+            Err(_) => return Err(AppError::new(
+                ErrorCode::Storage, "작업 표시줄 설정을 적용할 수 없습니다.", true,
+            )).into(),
+        };
+        let result = store.save(settings);
+        if result.is_err() {
+            let _ = crate::tray::set_taskbar(&app, previous);
+        }
+        result.into()
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = app;
+        store.save(settings).into()
+    }
 }

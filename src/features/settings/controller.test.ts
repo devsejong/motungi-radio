@@ -11,13 +11,16 @@ describe("settings controller", () => {
       },
     });
     await c.load();
+    expect(c.settings.showInTaskbar).toBe(false);
+    await c.update(s => ({ ...s, showInTaskbar: true }));
     await Promise.all([
       c.update((s) => ({ ...s, volume: 0 })),
       c.update((s) => ({ ...s, channelOrder: ["deleted"] })),
     ]);
     expect(c.settings.volume).toBe(0);
     expect(c.settings.channelOrder).toEqual(["deleted"]);
-    expect(saved).toHaveLength(2);
+    expect(saved).toHaveLength(3);
+    expect(c.settings.showInTaskbar).toBe(true);
     expect(rememberedStations(c.settings, [])).toEqual([
       { id: "deleted", name: "deleted", available: false },
     ]);
