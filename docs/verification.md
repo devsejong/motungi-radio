@@ -1,5 +1,11 @@
 # 검증 기록과 직접 사용 시험
 
+## 0.2.19 — 2026-12-21
+
+- 빌드 소스 `73abc9a82588af6102b89589fc06af7ba25dec3f`. 프런트엔드 91개, Rust 58개(5개 제외) 통과. Windows 직접 설치판 `50727171168`, Linux `50727173953`.
+- Mac 공증 Accepted — Apple Silicon `61392c85-25bc-4c1d-a110-45229fe54d9a`, Intel `c43a6dd8-ca2c-4141-8a8c-1edecdb8cf91`. Gatekeeper 통과. [시험판](https://github.com/devsejong/motungi-radio/releases/tag/v0.2.19) 파일 14개 익명 다운로드와 SHA256 일치, 업데이트 서명과 변조 거부 확인.
+- Store MSIX `50727168060`의 테스트 서명본으로 [Windows 설치 검사](https://github.com/devsejong/motungi-radio/actions/runs/50728015187) 통과. 기본 꺼짐 → 켜기 → 닫아 최소화 → 실제 작업 표시줄 버튼 클릭으로 복원 → 끄기 → 닫아 숨김 확인. Windows 11 실기기 로그인과 기존 설치본 업그레이드는 미검증.
+
 ## 0.2.18 — 2026-12-20
 
 - 빌드 소스 `93afa267f1f106a94f757019172c492494092b07`. 프런트엔드 91개, Rust 58개(5개 제외), 아키텍처 6개, 배포 구분 4개 통과.

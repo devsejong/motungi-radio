@@ -1,23 +1,23 @@
 {
-  "version": "0.2.18",
-  "pub_date": "2026-12-20T06:43:28.975Z",
+  "version": "0.2.19",
+  "pub_date": "2026-12-21T04:27:21.809Z",
   "notes": "모퉁이 라디오 업데이트",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTSEJmUjRWQ0pjQmZoTFV2ZVRHcU92Z01XRDJhUTh0Rk5MTzdMVFVoYzd3TW0wRVluYUplOVFNS3NFZC9CbE50R1cwdlRtVGo3Z2dKQWpUWmJGSW83cktTc2xSRVpyc1FVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NzQ4NjgzCWZpbGU6bW90dW5naS1yYWRpby0wLjIuMTgtbWFjb3MtYXJtNjQuYXBwLnRhci5negl2ZXJzaW9uOjAuMi4xOApmaHd6WGxaOHNxRk9HNzZja1J5VDJURGx3YzNkaGsva0trSUl0d0VtN3ZycmtnTkxGNW5XeTNaSi9EOE1oMWJKY2toUmVtTWQwQ0syVjZXUW5yempEZz09Cg==",
-      "url": "https://github.com/devsejong/motungi-radio/releases/download/v0.2.18/motungi-radio-0.2.18-macos-arm64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTSEJmUjRWQ0pjQlNNbGNMS2JCMi9IbVliYTVHblpHRlJsa1VuMXJESU9oZHMxUGVvSU1HdkpNV2NVL1UxNjdia2xHVWdZRmtCZWZoV3p0UG8wQjlPODFmekNKOGd5WXdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3ODI2OTIyCWZpbGU6bW90dW5naS1yYWRpby0wLjIuMTktbWFjb3MtYXJtNjQuYXBwLnRhci5negl2ZXJzaW9uOjAuMi4xOQorOFVaZU5Uc0Z1YUdtRll3NjJMcGF2RjFvNTBQNGMwQWFlVXNPblVBVXRHcUZoRjBSdE04Y1l6bVdXbHdJNkkvWlpuZ1B6NmNlWXNUbGhzV2hYR0ZDdz09Cg==",
+      "url": "https://github.com/devsejong/motungi-radio/releases/download/v0.2.19/motungi-radio-0.2.19-macos-arm64.app.tar.gz"
     },
     "darwin-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTSEJmUjRWQ0pjQlNieURhNGlTN0ovUXhTUTlkZndHRHRwTTg5eWlLd3RlbThVY3o0U2Y0QkZDemxpQysyK3NpWkIrdWpZOHY1K0g2VG84ZFZMRFQvTVRGV0tGcDV2eEE4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NzQ4NjgzCWZpbGU6bW90dW5naS1yYWRpby0wLjIuMTgtbWFjb3MteDY0LmFwcC50YXIuZ3oJdmVyc2lvbjowLjIuMTgKWU5OVjVhenl4TllQZUd5Nm5obnFjMEh1Y2pnSFVQQkxuVjFwN2IvaTNJZ0dJZWxJTlI4M2xGUngyOERqTFdkbkdhSmYvdE4zaHNuTVVVczRPWHFVQ1E9PQo=",
-      "url": "https://github.com/devsejong/motungi-radio/releases/download/v0.2.18/motungi-radio-0.2.18-macos-x64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTSEJmUjRWQ0pjQmF4V1FlaTAzYjcwbEp1R0YzMmlsMWlYYUZUbXZtTXAxQTEvZmk4NHpFbi9QSGxNcmhVV3JaSHJ4cWpyeWU2KytNRlp2R1RjRjNhazVvWjU2d0gvY1FJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3ODI2OTIyCWZpbGU6bW90dW5naS1yYWRpby0wLjIuMTktbWFjb3MteDY0LmFwcC50YXIuZ3oJdmVyc2lvbjowLjIuMTkKbWNBSnR5OUM1eEZzdDRiMVFJckpRRVF5VmdUTjZFVFZza1hYM1M1N2puVWpINXRhMFFTenVGZTdEUjhYbjFFQkRaRmF6QXNSWEZvalJtcDVyejZpQkE9PQo=",
+      "url": "https://github.com/devsejong/motungi-radio/releases/download/v0.2.19/motungi-radio-0.2.19-macos-x64.app.tar.gz"
     },
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTSEJmUjRWQ0pjQmE2NlFYZTlnNHBPQVpEb2dvdUR2aVE4RmxnZjNjVkNkV2tUWVRxU3FCTHM2cjNzcWZhSXVmKzY1d25adXlDdGhiVklydG9nOVFCTW9BYlY3SERPdEFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NzQ4Nzk1CWZpbGU6bW90dW5naS1yYWRpby0wLjIuMTgtd2luZG93cy14NjQuZXhlCXZlcnNpb246MC4yLjE4CkRJeGM4ejJZZzVRMWRTaWk3WTBuYmREbEVEa1J0Q0MwNmpRbDNpQ29Pc3NiRlVKc3pZcVdzdDdCbEhoMFE2SFNJQ3VEZzJpdTdvaXRnMnVzQS93Q0RRPT0K",
-      "url": "https://github.com/devsejong/motungi-radio/releases/download/v0.2.18/motungi-radio-0.2.18-windows-x64.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTSEJmUjRWQ0pjQmNOTWxLSWdrcEs1elp0N2pmQnpwSVZXdlB5K2pOTEdOWU5nRzZENlpjanhjZ1FlcHVaSTBkeGl4MlRSUW4zUFlZeFczVU9PYksvRW4yQy8vdjAyckE4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3ODI3MDQ3CWZpbGU6bW90dW5naS1yYWRpby0wLjIuMTktd2luZG93cy14NjQuZXhlCXZlcnNpb246MC4yLjE5CkpLa041REU1azlnRzNpVzhsUUVUMllIejQ3cko5WjlDdXdmMlpVMVBGWUF0WFNJeDdhK2RDR0JxUVhyT3djc1Rpa1dpdCtvVWpqTDRGWW5NVU03SEN3PT0K",
+      "url": "https://github.com/devsejong/motungi-radio/releases/download/v0.2.19/motungi-radio-0.2.19-windows-x64.exe"
     },
     "linux-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTSEJmUjRWQ0pjQllORVFXZkdkTW50VHNGcllBSmlxM1d5dC9BL2ZvWHNkR0J5dGpBNHU4eDh0SWRsa1BIODRITFVxZlBWZVN2by9PN01CbnM4cFZSaVdHZ3F0M0JPRGdFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NzQ4OTk3CWZpbGU6bW90dW5naS1yYWRpby0wLjIuMTgtbGludXgteDY0LkFwcEltYWdlCXZlcnNpb246MC4yLjE4CjB0S2MvTTF3SWlhUE9EYytzRzFuODB5MExBMTVUa3laWTV4M3BBY1RqM0FBZXU0N0wza3dQeS9wYnlXUkg0ckxvNzRsd28yam0vbmcwRTBSUjVwTUJ3PT0K",
-      "url": "https://github.com/devsejong/motungi-radio/releases/download/v0.2.18/motungi-radio-0.2.18-linux-x64.AppImage"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTSEJmUjRWQ0pjQmFCYVVEWVZqMi9RYWJ3c2lFU2orWGVLY2wxdlFVeDlPKzArWjJBVTJUMDZIc3E3K0dMMGNuUzRWNWxUTzJrS0FEQ0diYThZNnd2TDhvdVhMUFRPZ1E0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3ODI3MTcwCWZpbGU6bW90dW5naS1yYWRpby0wLjIuMTktbGludXgteDY0LkFwcEltYWdlCXZlcnNpb246MC4yLjE5CjRsdjQxYk1md2wwTXM3Yy91aTFqcndIcEUzTUdXSnY0TUd0MmRncmZNcFdmeUY4SEprQlcwbEROeFlpbCtSRFpONDlKelpRM0RYYUNnKzFVYkUzd0NnPT0K",
+      "url": "https://github.com/devsejong/motungi-radio/releases/download/v0.2.19/motungi-radio-0.2.19-linux-x64.AppImage"
     }
   }
 }
