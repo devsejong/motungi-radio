@@ -32,7 +32,6 @@ public class MotungiCapture {
  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);
  [DllImport("user32.dll")] public static extern void mouse_event(uint flags,uint x,uint y,uint data,UIntPtr extra);
  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hwnd);
- [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hwnd,int cmd);
  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hwnd,uint msg,IntPtr wp,IntPtr lp);
  public delegate bool EnumProc(IntPtr hwnd,IntPtr data);
  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc callback,IntPtr data);
@@ -121,7 +120,17 @@ public class MotungiCapture {
   Write-Host "After close posted=$posted visible=$([MotungiCapture]::IsWindowVisible($window)) minimized=$([MotungiCapture]::IsIconic($window)) alive=$(Get-Process -Id $process.Id -ErrorAction SilentlyContinue | Measure-Object | Select-Object -ExpandProperty Count)"
   if ($expectedState -eq 'Off') {
    if (-not [MotungiCapture]::IsIconic($window) -or -not [MotungiCapture]::IsWindowVisible($window)) { throw 'Expected minimized player' }
-   [MotungiCapture]::ShowWindow($window,9) | Out-Null
+   $desktop = [System.Windows.Automation.AutomationElement]::RootElement
+   $shell = $desktop.FindFirst([System.Windows.Automation.TreeScope]::Children,[System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ClassNameProperty,'Shell_TrayWnd'))
+   $buttons = $shell.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)
+   $radio = $buttons | Where-Object { $_.Current.Name -match '모퉁이|motungi' } | Select-Object -First 1
+   if (-not $radio) { throw 'Taskbar button not found: radio' }
+   $target = $radio.Current.BoundingRectangle
+   Write-Host "Taskbar button found $($radio.Current.Name) $target"
+   [MotungiCapture]::SetCursorPos([int]($target.Left+$target.Width/2),[int]($target.Top+$target.Height/2)) | Out-Null
+   [MotungiCapture]::mouse_event(2,0,0,0,[UIntPtr]::Zero)
+   Start-Sleep -Milliseconds 100
+   [MotungiCapture]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
    Start-Sleep -Seconds 1
    if ([MotungiCapture]::IsIconic($window)) { throw 'Player did not restore' }
   } elseif ([MotungiCapture]::IsWindowVisible($window)) { throw 'Expected hidden player' }
