@@ -111,10 +111,6 @@ public class MotungiCapture {
   Start-Sleep -Seconds 2
   if ($toggle.Current.ToggleState.ToString() -eq $expectedState) { throw 'Taskbar setting did not change' }
   Write-Host "Before close checkbox=$($toggle.Current.ToggleState) visible=$([MotungiCapture]::IsWindowVisible($window)) minimized=$([MotungiCapture]::IsIconic($window))"
-  $configPaths = @("$env:APPDATA/io.github.devsejong.motungiradio/settings.json","$env:LOCALAPPDATA/Packages/$($pkg.PackageFamilyName)/LocalCache/Roaming/io.github.devsejong.motungiradio/settings.json")
-  foreach ($file in $configPaths) {
-   if (Test-Path $file) { Write-Host "Saved setting=$((Get-Content -Raw $file | ConvertFrom-Json).showInTaskbar)" }
-  }
   $posted = [MotungiCapture]::PostMessage($window,0x10,[IntPtr]::Zero,[IntPtr]::Zero)
   Start-Sleep -Seconds 2
   Write-Host "After close posted=$posted visible=$([MotungiCapture]::IsWindowVisible($window)) minimized=$([MotungiCapture]::IsIconic($window)) alive=$(Get-Process -Id $process.Id -ErrorAction SilentlyContinue | Measure-Object | Select-Object -ExpandProperty Count)"
@@ -132,7 +128,7 @@ public class MotungiCapture {
    Start-Sleep -Milliseconds 100
    [MotungiCapture]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
    Start-Sleep -Seconds 1
-   if ([MotungiCapture]::IsIconic($window)) { throw 'Player did not restore' }
+   if ([MotungiCapture]::IsIconic($window) -or -not [MotungiCapture]::IsWindowVisible($window)) { throw 'Player did not restore' }
   } elseif ([MotungiCapture]::IsWindowVisible($window)) { throw 'Expected hidden player' }
  }
  Write-Host 'Taskbar toggle, minimize, restore and tray-only hide passed'

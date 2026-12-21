@@ -61,8 +61,8 @@ fn is_open(window: &tauri::WebviewWindow) -> bool {
     window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false)
 }
 
-fn hide_on_blur(pinned: bool) -> bool {
-    !pinned && !cfg!(target_os = "linux")
+fn hide_on_blur(pinned: bool, taskbar: bool) -> bool {
+    !pinned && !taskbar && !cfg!(target_os = "linux")
 }
 
 #[derive(Default)]
@@ -181,12 +181,12 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
                 dismiss(&handle);
             }
             WindowEvent::Focused(false) => {
+                // Taskbar windows use the normal Windows minimize/restore cycle.
+                // Minimizing on transient focus changes can undo a taskbar restore.
+                let player = handle.state::<PlayerWindowState>();
                 if !hide_on_blur(
-                    handle
-                        .app_handle()
-                        .state::<PlayerWindowState>()
-                        .pinned
-                        .load(Ordering::SeqCst),
+                    player.pinned.load(Ordering::SeqCst),
+                    player.taskbar.load(Ordering::SeqCst),
                 ) {
                     return;
                 }
@@ -441,8 +441,10 @@ mod tests {
     }
     #[test]
     fn pinned_window_keeps_visibility_and_status_badge_changes() {
-        assert!(!hide_on_blur(true));
-        assert_eq!(hide_on_blur(false), !cfg!(target_os = "linux"));
+        assert!(!hide_on_blur(true, false));
+        assert!(!hide_on_blur(false, true));
+        assert!(!hide_on_blur(true, true));
+        assert_eq!(hide_on_blur(false, false), !cfg!(target_os = "linux"));
         let playing = status_pixels(true);
         let stopped = status_pixels(false);
         assert_ne!(playing, stopped);
