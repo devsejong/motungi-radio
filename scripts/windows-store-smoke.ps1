@@ -104,11 +104,21 @@ public class MotungiCapture {
   $control = Find-PlayerControl '작업 표시줄에 아이콘 표시'
   $toggle = $control.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
   if ($toggle.Current.ToggleState.ToString() -ne $expectedState) { throw "Unexpected initial checkbox state: $expectedState" }
-  $toggle.Toggle()
+  $box = $control.Current.BoundingRectangle
+  [MotungiCapture]::SetCursorPos([int]($box.Left+$box.Width/2),[int]($box.Top+$box.Height/2)) | Out-Null
+  [MotungiCapture]::mouse_event(2,0,0,0,[UIntPtr]::Zero)
+  Start-Sleep -Milliseconds 100
+  [MotungiCapture]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
   Start-Sleep -Seconds 2
   if ($toggle.Current.ToggleState.ToString() -eq $expectedState) { throw 'Taskbar setting did not change' }
-  [MotungiCapture]::PostMessage($window,0x10,[IntPtr]::Zero,[IntPtr]::Zero) | Out-Null
+  Write-Host "Before close checkbox=$($toggle.Current.ToggleState) visible=$([MotungiCapture]::IsWindowVisible($window)) minimized=$([MotungiCapture]::IsIconic($window))"
+  $configPaths = @("$env:APPDATA/io.github.devsejong.motungiradio/settings.json","$env:LOCALAPPDATA/Packages/$($pkg.PackageFamilyName)/LocalCache/Roaming/io.github.devsejong.motungiradio/settings.json")
+  foreach ($file in $configPaths) {
+   if (Test-Path $file) { Write-Host "Saved setting=$((Get-Content -Raw $file | ConvertFrom-Json).showInTaskbar)" }
+  }
+  $posted = [MotungiCapture]::PostMessage($window,0x10,[IntPtr]::Zero,[IntPtr]::Zero)
   Start-Sleep -Seconds 2
+  Write-Host "After close posted=$posted visible=$([MotungiCapture]::IsWindowVisible($window)) minimized=$([MotungiCapture]::IsIconic($window)) alive=$(Get-Process -Id $process.Id -ErrorAction SilentlyContinue | Measure-Object | Select-Object -ExpandProperty Count)"
   if ($expectedState -eq 'Off') {
    if (-not [MotungiCapture]::IsIconic($window) -or -not [MotungiCapture]::IsWindowVisible($window)) { throw 'Expected minimized player' }
    [MotungiCapture]::ShowWindow($window,9) | Out-Null
